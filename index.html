@@ -18,7 +18,9 @@
   .btn-primary:hover{background:var(--orange-dk)}
   .btn-ghost{background:#fff;color:#555;border:1px solid #ddd}
   .btn-ghost:hover{border-color:#bbb}
-  @media print{.toolbar{display:none}}
+  .prop-input{font-family:inherit;font-size:13px;font-weight:600;border:1px solid #ddd;border-radius:8px;padding:8px 12px;color:#333;outline:none}
+  .prop-input:focus{border-color:var(--orange)}
+  @media print{.toolbar{display:none}.tab-panel{display:block!important;margin-bottom:10px}.tab-btns{display:none}}
 
   .sheet{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.04)}
 
@@ -173,9 +175,29 @@
 <body>
 <div class="wrap">
 
-  <div class="toolbar">
-    <button class="btn btn-primary" onclick="savePNG('sheet','언니가이드_제안_뷰티블라썸의원')">⬇ PNG 저장</button>
-    <button class="btn btn-ghost" onclick="window.print()">🖨 인쇄 / PDF로 저장</button>
+  <div class="toolbar" style="flex-direction:column;align-items:stretch;gap:8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:14px 16px">
+    <div style="font-size:12px;font-weight:700;color:#999">제안서 정보 입력 (인쇄·PDF에는 포함되지 않아요)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="in-hospital" type="text" placeholder="병원명 (예: 뷰티블라썸의원)" oninput="updateField('hospital',this.value)" value="뷰티블라썸의원" class="prop-input" style="min-width:220px">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="in-name" type="text" placeholder="담당자 (예: 임윤영 과장)" oninput="updateField('name',this.value)" value="임윤영 과장" class="prop-input" style="min-width:150px">
+      <input id="in-email" type="text" placeholder="이메일" oninput="updateField('email',this.value)" value="lyn.rim@healingpaper.com" class="prop-input" style="min-width:210px">
+      <input id="in-tel" type="text" placeholder="연락처" oninput="updateField('tel',this.value)" value="010-4992-8476" class="prop-input" style="min-width:140px">
+    </div>
+    <div id="linkBox" style="margin-top:6px;background:#fff7f3;border:1px solid #ffd9c6;border-radius:9px;padding:10px 12px">
+      <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:5px">🔗 공유 링크 (이 주소를 복사해서 병원에 보내세요)</div>
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+        <input id="shareLink" type="text" readonly class="prop-input" style="flex:1;min-width:240px;background:#fff;font-size:12px;color:#555" onclick="this.select()">
+        <button class="btn btn-primary" onclick="copyLink()" style="white-space:nowrap">📋 링크 복사</button>
+      </div>
+      <div style="font-size:10.5px;color:#aaa;margin-top:6px;line-height:1.5">
+        Vercel 배포 후, 위 입력칸을 채우면 주소가 자동으로 만들어집니다. 받는 분은 링크만 열면 병원명·담당자가 채워진 제안서가 보여요.
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:2px">
+      <button class="btn btn-ghost" onclick="window.print()">🖨 인쇄 / PDF로 저장</button>
+    </div>
   </div>
 
   <div class="sheet" id="sheet">
@@ -187,7 +209,7 @@
         <span class="div"></span>
         <span class="tag">언니가이드 · 파트너사 입점 제안</span>
       </div>
-      <div class="to">To. 뷰티블라썸의원</div>
+      <div class="to">To. <span id="hospitalName">뷰티블라썸의원</span></div>
       <h1>이미 잘하고 계신 플랫폼 모객에<br><span class="hl">언니가이드 모객 트랙</span>을 하나 더 더해보세요</h1>
       <p>현재 강남언니 플랫폼으로 셀프 예약 고객을 모으고 계신데요, 상담이 필요해 망설이는 외국인 고객 ·
       응대 언어가 다양한 <b>중국·대만·태국·영어권</b> 고객까지 언니가이드가 직접 연결해 <b>최종 모객·결제</b>로 이어드립니다.</p>
@@ -412,9 +434,9 @@
           <p>이미 하고 계신 플랫폼 모객은 그대로, 상담형 고객까지 추가로 확보해보세요.</p>
         </div>
         <div class="cta-r">
-          담당자 <b>임윤영 과장</b><br>
-          lyn.rim@healingpaper.com<br>
-          010-4992-8476
+          담당자 <b id="ctaName">임윤영 과장</b><br>
+          <span id="ctaEmail">lyn.rim@healingpaper.com</span><br>
+          <span id="ctaTel">010-4992-8476</span>
         </div>
       </div>
 
@@ -422,43 +444,76 @@
   </div><!-- /sheet -->
 
   <div class="footer">
-    언니가이드 (unni guide) · Copyright © 2026 Healingpaper Co LTD · 뷰티블라썸의원 제안용
+    언니가이드 (unni guide) · Copyright © 2026 Healingpaper Co LTD · <span id="hospitalNameFooter">뷰티블라썸의원</span> 제안용
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
+function setField(key,val){
+  if(key==='hospital'){
+    const name=val||'병원명';
+    document.getElementById('hospitalName').textContent=name;
+    document.getElementById('hospitalNameFooter').textContent=name;
+  }else if(key==='name'){
+    document.getElementById('ctaName').textContent=val||'담당자';
+  }else if(key==='email'){
+    document.getElementById('ctaEmail').textContent=val;
+  }else if(key==='tel'){
+    document.getElementById('ctaTel').textContent=val;
+  }
+}
+function updateField(key,v){
+  setField(key,(v&&v.trim())?v.trim():'');
+  buildLink();
+}
+function buildLink(){
+  const base=location.origin+location.pathname;
+  const h=(document.getElementById('in-hospital')||{}).value||'';
+  const n=(document.getElementById('in-name')||{}).value||'';
+  const e=(document.getElementById('in-email')||{}).value||'';
+  const t=(document.getElementById('in-tel')||{}).value||'';
+  const qs=new URLSearchParams();
+  if(h) qs.set('h',h);
+  if(n) qs.set('n',n);
+  if(e) qs.set('e',e);
+  if(t) qs.set('t',t);
+  const url=base+(qs.toString()?('?'+qs.toString()):'');
+  const box=document.getElementById('shareLink');
+  if(box) box.value=url;
+}
+function copyLink(){
+  const box=document.getElementById('shareLink');
+  if(!box) return;
+  box.select();
+  navigator.clipboard.writeText(box.value).then(()=>{
+    const btn=event.currentTarget;
+    const orig=btn.textContent;
+    btn.textContent='✓ 복사됨';
+    setTimeout(()=>{btn.textContent=orig;},1500);
+  }).catch(()=>{
+    document.execCommand('copy');
+  });
+}
 function showTab(e,id){
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   e.currentTarget.classList.add('active');
 }
-async function savePNG(id,filename){
-  const el=document.getElementById(id);
-  if(!el) return;
-  // 캡처 시 모든 탭 패널을 펼쳐서 전체 내용 포함
-  const panels=document.querySelectorAll('.tab-panel');
-  const btns=document.querySelectorAll('.tab-btn');
-  const tabBtnRow=document.querySelector('.tab-btns');
-  const prevDisplay=[];
-  panels.forEach((p,i)=>{prevDisplay[i]=p.classList.contains('active');p.classList.add('active');p.style.marginBottom='10px';});
-  if(tabBtnRow) tabBtnRow.style.display='none';
-  try{
-    const canvas=await html2canvas(el,{backgroundColor:'#ffffff',scale:2,useCORS:true,scrollY:-window.scrollY});
-    const link=document.createElement('a');
-    link.download=filename+'.png';
-    link.href=canvas.toDataURL('image/png');
-    link.click();
-  }catch(e){
-    alert('이미지 저장 중 문제가 발생했습니다. 인쇄 / PDF로 저장 버튼을 이용해 주세요.');
-    console.error(e);
-  }finally{
-    // 원상 복구
-    panels.forEach((p,i)=>{p.style.marginBottom='';if(!prevDisplay[i])p.classList.remove('active');});
-    if(tabBtnRow) tabBtnRow.style.display='';
-  }
-}
+// URL 파라미터(?h=병원명&n=담당자&e=이메일&t=연락처)가 있으면 자동 반영
+(function(){
+  const p=new URLSearchParams(location.search);
+  const map={h:['hospital','in-hospital'],n:['name','in-name'],e:['email','in-email'],t:['tel','in-tel']};
+  Object.keys(map).forEach(k=>{
+    if(p.has(k)){
+      const v=p.get(k);
+      setField(map[k][0],v);
+      const input=document.getElementById(map[k][1]);
+      if(input) input.value=v;
+    }
+  });
+  buildLink();
+})();
 </script>
 </body>
 </html>
